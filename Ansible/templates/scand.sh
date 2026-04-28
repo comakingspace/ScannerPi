@@ -30,22 +30,38 @@ poll_scanner(){
 		--swdeskew=yes \
 		--rollerdeskew=yes \
 		--page-height 500 \
-		--resolution=300 \
-		--batch-count=2 2>&1
+		--resolution=300 2>&1
 	return $?
 }
 
-compress_files(){
-	echo "Compressing files with $1"
-	for f in $1*.png; do
-			echo "Compressing $f"
-			convert -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "$f" "${f%.*}.jpg"
-	done
-}
+process_pages(){
+	echo "Processing scanned pages for $1"
+	pages=($(ls -v "$1"_*.png))
+	sheet=1
 
-make_pdf(){
-	echo "Creating PDF $1"
-	/usr/bin/img2pdf $1*.jpg -o "$1.pdf"
+	for ((i=0; i<${#pages[@]}; i+=2)); do
+		front="${pages[$i]}"
+		back="${pages[$i+1]}"
+
+		echo "Sheet $sheet: compressing $front $back"
+		convert -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "$front" "${front%.*}.jpg" &
+		if [ -n "$back" ]; then
+			convert -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "$back" "${back%.*}.jpg" &
+		fi
+		wait
+
+		pdfname="${1}_sheet${sheet}.pdf"
+		echo "Creating PDF $pdfname"
+		if [ -n "$back" ]; then
+			convert "${front%.*}.jpg" "${back%.*}.jpg" "$pdfname"
+		else
+			convert "${front%.*}.jpg" "$pdfname"
+		fi
+
+		sheet=$((sheet + 1))
+	done
+
+	rm -f "$1"_*.png "$1"_*.jpg
 }
 
 # Initial scanner discovery
@@ -60,9 +76,9 @@ while true; do
 	poll_scanner "$name"
 	rc=$?
 
-	if ls "$name"*.png 1> /dev/null 2>&1; then
+	if ls "$name"_*.png 1> /dev/null 2>&1; then
 		echo "There was a scan! :D"
-		(compress_files "$name" && make_pdf "$name" && rm -r "$name"*.png "$name"*.jpg) &
+		(process_pages "$name") &
 	fi
 
 	# If scan failed with anything other than "no documents" (rc=7) or success (rc=0),
