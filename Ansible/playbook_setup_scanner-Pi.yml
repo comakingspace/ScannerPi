@@ -68,13 +68,6 @@
           - units
           - htop
           - bc
-          - img2pdf
-
-    - name: Git checkout
-      ansible.builtin.git:
-        repo: 'https://github.com/rocketraman/sane-scan-pdf.git'
-        dest: "/home/{{ user }}/scanner"
-        version: v1.2
 
     - name: Ensure a locale exists
       become: true
