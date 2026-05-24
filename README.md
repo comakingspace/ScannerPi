@@ -73,6 +73,27 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    - If uploads fail, verify your Nextcloud credentials and connectivity
    - Check permissions if files aren't being created or uploaded
 
+### Canon imageFORMULA scanner not detected (AutoStart / mass-storage mode)
+
+Canon imageFORMULA scanners (e.g. P-208II) ship with an **AutoStart / CaptureOnTouch**
+feature that, when enabled, makes the scanner boot as a USB Mass Storage device (a
+virtual installer CD) instead of a scanner. In that state `lsusb` shows the device but
+`scanimage -L` finds nothing.
+
+Diagnose by checking the USB product ID:
+
+```bash
+lsusb | grep -i canon
+```
+
+- `1083:1660` → AutoStart **on**, presenting as mass storage — SANE cannot use it
+- `1083:165f` → AutoStart **off**, presenting as a scanner — works with the `canon_dr` backend
+
+If you see the mass-storage ID, **turn AutoStart off** (it is a setting stored in the
+scanner's firmware, toggled with Canon's CaptureOnTouch utility on Windows). The scanner
+then re-enumerates as a normal scanner. This is a per-device firmware setting and cannot
+be changed from the Pi.
+
 ## Security Note
 
 The Nextcloud credentials are stored unencrypted on the Raspberry Pi. This is considered acceptable as:

@@ -1,0 +1,2 @@
+# Canon P-208II scanner - grant scanner group access
+SUBSYSTEM=="usb", ATTR{idVendor}=="1083", ATTR{idProduct}=="165f", MODE="0666", GROUP="scanner"
