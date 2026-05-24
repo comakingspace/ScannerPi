@@ -35,6 +35,9 @@ __pycache__/
 logs/
 *.log
 
+# Local Ansible config with credentials (copy from config.example.yml)
+Ansible/config.yml
+
 # Ansible role dependencies installed via `ansible-galaxy`
 roles/
 collections/

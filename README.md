@@ -31,16 +31,29 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    ssh-copy-id pi@<your-pi-ip-address>
    ```
 
-3. Run the Ansible playbook:
+3. Create your configuration file and fill in your values:
+   ```bash
+   cp Ansible/config.example.yml Ansible/config.yml
+   $EDITOR Ansible/config.yml
+   ```
+
+   `config.yml` holds:
+   - `cloud_url`, `cloud_user`, `cloud_pass` — Nextcloud server URL and credentials
+   - `userpass` — new password for the Pi user (hashed automatically before it's applied)
+   - `user`, `datafolder` — optional overrides (default to `pi` and `/home/pi/scan-data`)
+
+   It is gitignored because it contains credentials in plain text.
+
+4. Run the Ansible playbook:
    ```bash
    ansible-playbook -i <your-pi-ip-address>, -u pi Ansible/playbook_setup_scanner-Pi.yml
    ```
 
-   You will be prompted for:
-   - Nextcloud server URL
-   - Nextcloud username
-   - Nextcloud password
-   - New password for the Pi user
+   To use a config file in another location:
+   ```bash
+   ansible-playbook -i <your-pi-ip-address>, -u pi \
+     -e config_file=/path/to/config.yml Ansible/playbook_setup_scanner-Pi.yml
+   ```
 
 ## What to Expect After Setup
 
@@ -72,6 +85,27 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    - If scanning fails, ensure your scanner is properly connected and recognized by SANE
    - If uploads fail, verify your Nextcloud credentials and connectivity
    - Check permissions if files aren't being created or uploaded
+
+### Canon imageFORMULA scanner not detected (AutoStart / mass-storage mode)
+
+Canon imageFORMULA scanners (e.g. P-208II) ship with an **AutoStart / CaptureOnTouch**
+feature that, when enabled, makes the scanner boot as a USB Mass Storage device (a
+virtual installer CD) instead of a scanner. In that state `lsusb` shows the device but
+`scanimage -L` finds nothing.
+
+Diagnose by checking the USB product ID:
+
+```bash
+lsusb | grep -i canon
+```
+
+- `1083:1660` → AutoStart **on**, presenting as mass storage — SANE cannot use it
+- `1083:165f` → AutoStart **off**, presenting as a scanner — works with the `canon_dr` backend
+
+If you see the mass-storage ID, **turn AutoStart off** (it is a setting stored in the
+scanner's firmware, toggled with Canon's CaptureOnTouch utility on Windows). The scanner
+then re-enumerates as a normal scanner. This is a per-device firmware setting and cannot
+be changed from the Pi.
 
 ## Security Note
 

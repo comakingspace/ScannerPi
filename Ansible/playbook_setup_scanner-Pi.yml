@@ -2,39 +2,33 @@
 
 - name: Setup Raspberry to auto-scan documents and upload to Nextcloud
   hosts: all
+
+  # Parameters are read from config.yml (copy it from config.example.yml).
+  # Override the path with: -e config_file=/path/to/other.yml
   vars:
-    user: pi
-    datafolder: "/home/pi/scan-data"
-    upload:
-      placeholder: "place"
-
-  vars_prompt:
-  - name: cloud_url
-    prompt: Enter Nextcloud URL (eg. https://yourserver.de)
-    confirm: no
-    private: no
-  - name: cloud_user
-    prompt: Enter Nextcloud User
-    confirm: no
-    private: no
-  - name: cloud_pass
-    prompt: Enter Nextcloud User password (will be saved unencrypted on the target machine)
-    confirm: no
-    private: yes
-  - name: userpass
-    prompt: Enter new user password for pi user on raspberry
-    private: yes
-    encrypt: sha512_crypt
-    confirm: yes
-    salt_size: 7
-
+    config_file: "{{ playbook_dir }}/config.yml"
+  vars_files:
+    - "{{ config_file }}"
 
   tasks:
+    - name: Verify required configuration is present
+      ansible.builtin.assert:
+        that:
+          - cloud_url is defined and cloud_url | length > 0
+          - cloud_user is defined and cloud_user | length > 0
+          - cloud_pass is defined and cloud_pass | length > 0
+          - userpass is defined and userpass | length > 0
+          - user is defined and user | length > 0
+          - datafolder is defined and datafolder | length > 0
+        fail_msg: >-
+          Missing config values. Copy config.example.yml to config.yml and fill
+          in cloud_url, cloud_user, cloud_pass, userpass, user and datafolder.
+
     - name: Change default password
       become: true
       ansible.builtin.user:
         name: "{{ user }}"
-        password: "{{ userpass }}"
+        password: "{{ userpass | password_hash('sha512') }}"
 
     - name: Set a hostname
       become: true
@@ -74,6 +68,16 @@
       community.general.locale_gen:
         name: de_DE.UTF-8
         state: present
+
+    - name: Install udev rule for Canon scanner USB access
+      become: true
+      template:
+        src: 99-canon-scanner.rules
+        dest: /etc/udev/rules.d/99-canon-scanner.rules
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload udev rules
 
     - name: Upload scan script
       template:
@@ -116,4 +120,9 @@
         state: started
         daemon_reload: yes
         name: uploadd
+
+  handlers:
+    - name: Reload udev rules
+      become: true
+      ansible.builtin.shell: udevadm control --reload && udevadm trigger --action=change --subsystem-match=usb
 
