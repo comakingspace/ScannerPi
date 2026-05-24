@@ -15,11 +15,6 @@ cloud_url: "https://yourserver.de"   # server base URL (no trailing slash)
 cloud_user: "HWyoGEkKRwBY2xK"        # share token (the bit after /s/ in the link)
 cloud_pass: "share-password"         # share password (stored unencrypted on the Pi)
 
-# --- Pi user account ---
-# Plain-text password for the Pi login user; the playbook hashes it (sha512)
-# before applying. Stored only as a hash on the target.
-userpass: "change-me"
-
 # --- Optional: override defaults ---
 user: "pi"                           # Login user on the Raspberry Pi
 datafolder: "/home/pi/scan-data"     # Where scans are written before upload

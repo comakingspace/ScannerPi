@@ -17,18 +17,11 @@
           - cloud_url is defined and cloud_url | length > 0
           - cloud_user is defined and cloud_user | length > 0
           - cloud_pass is defined and cloud_pass | length > 0
-          - userpass is defined and userpass | length > 0
           - user is defined and user | length > 0
           - datafolder is defined and datafolder | length > 0
         fail_msg: >-
           Missing config values. Copy config.example.yml to config.yml and fill
-          in cloud_url, cloud_user, cloud_pass, userpass, user and datafolder.
-
-    - name: Change default password
-      become: true
-      ansible.builtin.user:
-        name: "{{ user }}"
-        password: "{{ userpass | password_hash('sha512') }}"
+          in cloud_url, cloud_user, cloud_pass, user and datafolder.
 
     - name: Set a hostname
       become: true

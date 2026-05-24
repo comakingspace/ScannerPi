@@ -41,7 +41,6 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    - `cloud_url` — your Nextcloud server base URL (see "Finding your share token" below)
    - `cloud_user` — the **share token**, not a username (see below)
    - `cloud_pass` — the password set on the share
-   - `userpass` — new password for the Pi user (hashed automatically before it's applied)
    - `user`, `datafolder` — optional overrides (default to `pi` and `/home/pi/scan-data`)
 
    It is gitignored because it contains credentials in plain text.
