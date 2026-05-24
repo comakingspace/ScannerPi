@@ -72,6 +72,25 @@
         mode: "0644"
       notify: Reload udev rules
 
+    - name: Ensure journald drop-in directory exists
+      become: true
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Cap the systemd journal size
+      become: true
+      template:
+        src: journald-scanner.conf
+        dest: /etc/systemd/journald.conf.d/scanner.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart journald
+
     - name: Upload scan script
       template:
         src: scand.sh
@@ -118,4 +137,10 @@
     - name: Reload udev rules
       become: true
       ansible.builtin.shell: udevadm control --reload && udevadm trigger --action=change --subsystem-match=usb
+
+    - name: Restart journald
+      become: true
+      ansible.builtin.systemd:
+        name: systemd-journald
+        state: restarted
 

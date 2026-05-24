@@ -14,6 +14,10 @@ POLL_INTERVAL=2
 # Hard cap (seconds) on a single scan, as a last-resort backstop against a
 # scanimage that is stuck even though the device still appears connected.
 SCAN_MAX_SECONDS=300
+# Scratch file for scanimage's own output. Kept on tmpfs (/run) so idle polling
+# doesn't write to the SD card, and only echoed to the journal on real errors.
+SCAN_LOG="$(mktemp -p /run scand-XXXXXX.log 2>/dev/null || mktemp)"
+trap 'rm -f "$SCAN_LOG"' EXIT
 
 /bin/systemd-notify --ready
 
@@ -29,32 +33,31 @@ scanner_connected(){
 	return 1
 }
 
+# Probe for the SANE device path. Silent; callers log state transitions.
 discover_scanner(){
-	echo "Searching for scanner..."
 	# Bound scanimage -L too: enumeration can stall on a half-dead bus.
 	SCANNER_DEVICE=$(timeout 30 scanimage -L 2>/dev/null | grep -oP "canon_dr:[^']+")
-	if [ -n "$SCANNER_DEVICE" ]; then
-		echo "Found scanner: $SCANNER_DEVICE"
-		return 0
-	fi
-	echo "No scanner found"
-	return 1
+	[ -n "$SCANNER_DEVICE" ]
 }
 
 # Block until the scanner is both plugged in and addressable by SANE, pinging
 # the watchdog while we wait so systemd doesn't kill and restart the service.
+# Logs only the transitions (started waiting / ready), not every poll.
 wait_for_scanner(){
 	SCANNER_DEVICE=""
+	local announced=0
 	until scanner_connected && discover_scanner; do
-		echo "Waiting for scanner to (re)connect..."
+		if [ "$announced" -eq 0 ]; then
+			echo "Scanner not available, waiting for it to (re)connect..."
+			announced=1
+		fi
 		/bin/systemd-notify WATCHDOG=1
 		sleep 5
 	done
+	echo "Scanner ready: $SCANNER_DEVICE"
 }
 
 poll_scanner(){
-	echo "Papers, please!"
-
 	# Run the scan in the background so we stay responsive: while it runs we
 	# (a) ping the watchdog so long batches aren't killed, and (b) watch the
 	# USB link so a mid-scan disconnect aborts in ~POLL_INTERVAL seconds
@@ -66,30 +69,42 @@ poll_scanner(){
 		--swdeskew=yes \
 		--rollerdeskew=yes \
 		--page-height 500 \
-		--resolution=300 2>&1 &
+		--resolution=300 >"$SCAN_LOG" 2>&1 &
 	local pid=$!
 	local waited=0
+	local rc=0
 
 	while kill -0 "$pid" 2>/dev/null; do
 		if ! scanner_connected; then
 			echo "Scanner vanished mid-scan, aborting..."
 			kill "$pid" 2>/dev/null
 			wait "$pid" 2>/dev/null
-			return 124
+			rc=124
+			break
 		fi
 		if [ "$waited" -ge "$SCAN_MAX_SECONDS" ]; then
 			echo "Scan stuck for ${SCAN_MAX_SECONDS}s, aborting..."
 			kill "$pid" 2>/dev/null
 			wait "$pid" 2>/dev/null
-			return 124
+			rc=124
+			break
 		fi
 		/bin/systemd-notify WATCHDOG=1
 		sleep "$POLL_INTERVAL"
 		waited=$((waited + POLL_INTERVAL))
 	done
 
-	wait "$pid"
-	return $?
+	if [ "$rc" -eq 0 ]; then
+		wait "$pid"
+		rc=$?
+	fi
+
+	# Surface scanimage's own output only when something actually went wrong;
+	# rc=7 ("feeder out of documents") is the normal idle case, so stay quiet.
+	if [ "$rc" -ne 0 ] && [ "$rc" -ne 7 ]; then
+		cat "$SCAN_LOG"
+	fi
+	return "$rc"
 }
 
 process_pages(){
@@ -129,7 +144,6 @@ while true; do
 	# If the scanner has been switched off / closed / unplugged, don't poke a
 	# dead device handle (that is what used to hang the service). Wait for it.
 	if ! scanner_connected; then
-		echo "Scanner disconnected, waiting for reconnect..."
 		wait_for_scanner
 	fi
 
@@ -139,7 +153,7 @@ while true; do
 	rc=$?
 
 	if ls "$name"_*.png 1> /dev/null 2>&1; then
-		echo "There was a scan! :D"
+		echo "Scan detected, processing $name"
 		(process_pages "$name") &
 	fi
 
@@ -148,7 +162,7 @@ while true; do
 			# Pages scanned successfully.
 			;;
 		7)
-			# ADF empty: normal idle state, nothing to do.
+			# ADF empty: normal idle state, nothing to do (stay quiet).
 			;;
 		124)
 			echo "Scan aborted (scanner gone or stuck), recovering..."
