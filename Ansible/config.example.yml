@@ -5,10 +5,15 @@
 # config.yml is gitignored because it holds credentials in plain text.
 # The playbook loads it via `vars_files`.
 
-# --- Nextcloud upload target ---
-cloud_url: "https://yourserver.de"   # Nextcloud base URL (no trailing slash)
-cloud_user: "nextcloud-user"         # Nextcloud username
-cloud_pass: "nextcloud-password"     # Nextcloud password (stored unencrypted on the Pi)
+# --- Nextcloud upload target (public "File Drop" share) ---
+# Create an upload-only share folder in Nextcloud and copy its share link,
+# e.g. https://yourserver.de/s/HWyoGEkKRwBY2xK
+#   cloud_url  = the part before /s/   (the server base URL)
+#   cloud_user = the token after /s/   (here: HWyoGEkKRwBY2xK)
+# See the README "Finding your share token" section for details.
+cloud_url: "https://yourserver.de"   # server base URL (no trailing slash)
+cloud_user: "HWyoGEkKRwBY2xK"        # share token (the bit after /s/ in the link)
+cloud_pass: "share-password"         # share password (stored unencrypted on the Pi)
 
 # --- Pi user account ---
 # Plain-text password for the Pi login user; the playbook hashes it (sha512)
