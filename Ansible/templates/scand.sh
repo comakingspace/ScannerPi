@@ -1,6 +1,7 @@
 #!/bin/bash
 
 datafolder="{{ datafolder }}"
+{% raw %}
 mkdir -p "$datafolder"
 cd "$datafolder"
 
@@ -99,3 +100,4 @@ while true; do
 	/bin/systemd-notify WATCHDOG=1
 
 done
+{% endraw %}
