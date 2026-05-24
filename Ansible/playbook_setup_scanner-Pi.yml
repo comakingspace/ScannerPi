@@ -49,7 +49,7 @@
         name:
           - curl
           - vim
-          - sane
+          - sane-utils
           - git
           - netpbm
           - ghostscript
