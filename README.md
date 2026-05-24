@@ -31,16 +31,29 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    ssh-copy-id pi@<your-pi-ip-address>
    ```
 
-3. Run the Ansible playbook:
+3. Create your configuration file and fill in your values:
+   ```bash
+   cp Ansible/config.example.yml Ansible/config.yml
+   $EDITOR Ansible/config.yml
+   ```
+
+   `config.yml` holds:
+   - `cloud_url`, `cloud_user`, `cloud_pass` — Nextcloud server URL and credentials
+   - `userpass` — new password for the Pi user (hashed automatically before it's applied)
+   - `user`, `datafolder` — optional overrides (default to `pi` and `/home/pi/scan-data`)
+
+   It is gitignored because it contains credentials in plain text.
+
+4. Run the Ansible playbook:
    ```bash
    ansible-playbook -i <your-pi-ip-address>, -u pi Ansible/playbook_setup_scanner-Pi.yml
    ```
 
-   You will be prompted for:
-   - Nextcloud server URL
-   - Nextcloud username
-   - Nextcloud password
-   - New password for the Pi user
+   To use a config file in another location:
+   ```bash
+   ansible-playbook -i <your-pi-ip-address>, -u pi \
+     -e config_file=/path/to/config.yml Ansible/playbook_setup_scanner-Pi.yml
+   ```
 
 ## What to Expect After Setup
 
