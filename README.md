@@ -38,11 +38,39 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
    ```
 
    `config.yml` holds:
-   - `cloud_url`, `cloud_user`, `cloud_pass` — Nextcloud server URL and credentials
+   - `cloud_url` — your Nextcloud server base URL (see "Finding your share token" below)
+   - `cloud_user` — the **share token**, not a username (see below)
+   - `cloud_pass` — the password set on the share
    - `userpass` — new password for the Pi user (hashed automatically before it's applied)
    - `user`, `datafolder` — optional overrides (default to `pi` and `/home/pi/scan-data`)
 
    It is gitignored because it contains credentials in plain text.
+
+   ### Finding your share token
+
+   Scans are uploaded to a public **File Drop** share rather than a personal
+   account, so the "user" is actually the share token taken from the share link.
+
+   1. In Nextcloud, create a folder and share it as a link with **"Allow upload
+      and editing"** (a File Drop / upload-only share is fine).
+   2. Set a password on the share.
+   3. Copy the share link — it looks like:
+
+      ```
+      https://yourserver.de/s/HWyoGEkKRwBY2xK
+      └──────── cloud_url ────────┘   └── token ──┘
+      ```
+
+   4. Fill `config.yml` accordingly:
+
+      | Field        | Value from the example link            |
+      | ------------ | -------------------------------------- |
+      | `cloud_url`  | `https://yourserver.de` (before `/s/`) |
+      | `cloud_user` | `HWyoGEkKRwBY2xK` (the token after `/s/`) |
+      | `cloud_pass` | the password you set on the share      |
+
+   Uploads use the public WebDAV endpoint
+   `<cloud_url>/public.php/dav/files/<token>/<filename>`.
 
 4. Run the Ansible playbook:
    ```bash
