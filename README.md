@@ -12,7 +12,7 @@ A Raspberry Pi-based automated document scanning solution that uploads scanned d
 
 ## Prerequisites
 
-- Raspberry Pi (any model) with Raspberry OS installed
+- Raspberry Pi (any model) with Raspberry Pi OS Trixie or newer installed (ImageMagick 7 is required)
 - Scanner compatible with SANE (check [SANE supported devices](http://www.sane-project.org/sane-supported-devices.html))
 - Nextcloud instance with write access to a specific folder
 - Ansible installed on your control machine

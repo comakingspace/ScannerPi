@@ -117,18 +117,18 @@ process_pages(){
 		back="${pages[$i+1]}"
 
 		echo "Sheet $sheet: compressing $front $back"
-		convert -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "$front" "${front%.*}.jpg" &
+		magick "$front" -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "${front%.*}.jpg" &
 		if [ -n "$back" ]; then
-			convert -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "$back" "${back%.*}.jpg" &
+			magick "$back" -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "${back%.*}.jpg" &
 		fi
 		wait
 
 		pdfname="${1}_sheet${sheet}.pdf"
 		echo "Creating PDF $pdfname"
 		if [ -n "$back" ]; then
-			convert "${front%.*}.jpg" "${back%.*}.jpg" "$pdfname"
+			magick "${front%.*}.jpg" "${back%.*}.jpg" "$pdfname"
 		else
-			convert "${front%.*}.jpg" "$pdfname"
+			magick "${front%.*}.jpg" "$pdfname"
 		fi
 
 		sheet=$((sheet + 1))
