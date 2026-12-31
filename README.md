@@ -150,9 +150,8 @@ The scanning service runs continuously and handles document scanning and process
 - Performs automatic deskewing (both software and roller-based)
 - Processing pipeline:
   1. Scans pages to PNG format
-  2. Compresses to JPG using ImageMagick (85% quality, grayscale)
-  3. Combines all pages into a single PDF using `img2pdf`
-  4. Cleans up temporary PNG/JPG files
+  2. Converts each sheet (front and back) to a PDF with ImageMagick (grayscale, JPEG at 85% quality)
+  3. Deletes the PNGs once the PDF is written; if conversion fails, they are kept
 - Implements systemd watchdog for service health monitoring
 
 ### Upload Service (`uploadd`)

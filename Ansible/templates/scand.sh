@@ -113,28 +113,31 @@ process_pages(){
 	sheet=1
 
 	for ((i=0; i<${#pages[@]}; i+=2)); do
-		front="${pages[$i]}"
-		back="${pages[$i+1]}"
+		# One or two PNGs: the back is missing if the page count is odd.
+		local pngs=("${pages[@]:i:2}")
+		local pdfname="${1}_sheet${sheet}.pdf"
 
-		echo "Sheet $sheet: compressing $front $back"
-		magick "$front" -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "${front%.*}.jpg" &
-		if [ -n "$back" ]; then
-			magick "$back" -strip -interlace Plane -sampling-factor 4:2:0 -colorspace Gray -quality 85% "${back%.*}.jpg" &
-		fi
-		wait
-
-		pdfname="${1}_sheet${sheet}.pdf"
-		echo "Creating PDF $pdfname"
-		if [ -n "$back" ]; then
-			magick "${front%.*}.jpg" "${back%.*}.jpg" "$pdfname"
+		# Only delete the scans once their PDF is safely written.
+		if create_pdf "$pdfname" "${pngs[@]}"; then
+			rm -f "${pngs[@]}"
 		else
-			magick "${front%.*}.jpg" "$pdfname"
+			echo "Failed to create $pdfname, keeping ${pngs[*]}"
+			rm -f "$pdfname.part"
 		fi
 
 		sheet=$((sheet + 1))
 	done
+}
 
-	rm -f "$1"_*.png "$1"_*.jpg
+# Usage: create_pdf <pdf> <png>...  Returns non-zero on failure.
+create_pdf(){
+	local pdfname="$1"
+	shift
+
+	echo "Creating PDF $pdfname from $*"
+	# Write under a temporary name so uploadd never picks up a partial PDF.
+	magick "$@" -strip -colorspace Gray -sampling-factor 4:2:0 -compress jpeg -quality 85 \
+		"pdf:$pdfname.part" && mv "$pdfname.part" "$pdfname"
 }
 
 # Wait for the scanner before the first scan.
