@@ -15,7 +15,7 @@ for f in "$datafolder"/*.pdf; do
 	echo "Uploading -> $fname"
 	# Public File Drop share: authenticate with the share token as the user and
 	# upload to the modern public DAV endpoint (/public.php/dav/files/<token>/).
-	curl -u "$user:$pass" -H 'X-Requested-With: XMLHttpRequest' -k --fail \
+	curl -u "$user:$pass" -H 'X-Requested-With: XMLHttpRequest' --fail \
 		-T "$f" "$url/public.php/dav/files/$user/$fname" && rm "$f"
 done
 
